@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UR FOOTBALL TEAM</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101820;color:white;
+ font-family:Arial;text-align:center;
+}
+h2{color:#42e879;margin:12px}
+#score{font-size:23px;margin:10px}
+canvas{
+ width:96%;max-width:700px;
+ background:#238b45;border:3px solid white;
+ border-radius:8px;touch-action:none;
+}
+.controls{
+ display:flex;justify-content:space-around;
+ align-items:center;padding:15px;
+}
+button{
+ background:#168b50;color:white;
+ border:0;border-radius:50%;
+ width:75px;height:75px;
+ font-size:15px;font-weight:bold;
+}
+#move{background:#2468b5}
+#message{color:#ffd166}
+</style>
+</head>
+<body>
+<h2>⚽ UR FOOTBALL TEAM</h2>
+<div id="score">YOU 0 - 0 OPPONENT</div>
+<canvas id="game" width="700" height="440"></canvas>
+<div class="controls">
+<button id="move">MOVE</button>
+<button id="shoot">SHOOT</button>
+<button id="pass">PASS</button>
+</div>
+<p id="message">Move your player and score!</p>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let score=0,opponent=0;
+let player={x:350,y:330,r:15};
+let ball={x:350,y:300,r:9,vx:0,vy:0};
+let enemy={x:350,y:95};
+let keys={};
+let moving=false,dx=0,dy=0;
+
+function field(){
+ ctx.fillStyle="#238b45";
+ ctx.fillRect(0,0,700,440);
+ for(let i=0;i<7;i++){
+  ctx.fillStyle=i%2?"#238b45":"#278f49";
+  ctx.fillRect(0,i*63,700,63);
+ }
+ ctx.strokeStyle="white";ctx.lineWidth=3;
+ ctx.strokeRect(10,10,680,420);
+ ctx.beginPath();ctx.moveTo(10,220);
+ ctx.lineTo(690,220);ctx.stroke();
+ ctx.beginPath();ctx.arc(350,220,65,0,Math.PI*2);ctx.stroke();
+ ctx.strokeRect(220,10,260,75);
+ ctx.strokeRect(220,355,260,75);
+ ctx.fillStyle="#eee";
+ ctx.fillRect(285,5,130,12);
+ ctx.fillRect(285,423,130,12);
+}
+
+function circle(x,y,r,color){
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="white";ctx.lineWidth=2;ctx.stroke();
+}
+
+function draw(){
+ field();
+ // Opponent
+ circle(enemy.x,enemy.y,17,"#e53935");
+ // Player
+ circle(player.x,player.y,17,"#1769ff");
+ // Ball
+ circle(ball.x,ball.y,9,"white");
+}
+
+function update(){
+ let mx=dx,my=dy;
+ if(keys.ArrowLeft||keys.a)mx=-1;
+ if(keys.ArrowRight||keys.d)mx=1;
+ if(keys.ArrowUp||keys.w)my=-1;
+ if(keys.ArrowDown||keys.s)my=1;
+
+ let length=Math.hypot(mx,my);
+ if(length>0){
+  player.x+=mx/length*3;
+  player.y+=my/length*3;
+ }
+ player.x=Math.max(25,Math.min(675,player.x));
+ player.y=Math.max(25,Math.min(415,player.y));
+
+ let distance=Math.hypot(ball.x-player.x,ball.y-player.y);
+ if(distance<43){
+  ball.x+=(player.x-ball.x)*0.12;
+  ball.y+=(player.y-ball.y)*0.12;
+ }
+ ball.x+=ball.vx;ball.y+=ball.vy;
+ ball.vx*=0.98;ball.vy*=0.98;
+
+ if(ball.x<10||ball.x>690)ball.vx*=-1;
+ if(ball.y<10)ball.vy*=-1;
+ if(ball.y>430)ball.vy*=-1;
+ ball.x=Math.max(10,Math.min(690,ball.x));
+ ball.y=Math.max(10,Math.min(430,ball.y));
+
+ // Opponent goalkeeper
+ enemy.x+=Math.sign(ball.x-enemy.x)*0.8;
+ enemy.x=Math.max(240,Math.min(460,enemy.x));
+
+ // Goal
+ if(ball.y<18&&ball.x>285&&ball.x<415){
+  score++;
+  reset("GOAL! Great shot!");
+ }
+ draw();
+ document.getElementById("score").textContent=
+ "YOU "+score+" - "+opponent+" OPPONENT";
+ requestAnimationFrame(update);
+}
+
+function reset(msg){
+ ball.x=350;ball.y=300;ball.vx=0;ball.vy=0;
+ player.x=350;player.y=330;
+ document.getElementById("message").textContent=msg;
+}
+
+function kick(power){
+ let d=Math.hypot(ball.x-player.x,ball.y-player.y);
+ if(d<65){
+  ball.vx=(350-ball.x)*0.025;
+  ball.vy=-power;
+ }
+}
+document.getElementById("shoot").onclick=()=>kick(8);
+document.getElementById("pass").onclick=()=>kick(4);
+
+document.getElementById("move").ontouchstart=e=>{
+ e.preventDefault();moving=true;
+};
+document.getElementById("move").ontouchend=()=>{
+ moving=false;dx=0;dy=0;
+};
+document.getElementById("move").ontouchmove=e=>{
+ e.preventDefault();
+ let t=e.touches[0];
+ let r=e.currentTarget.getBoundingClientRect();
+ dx=(t.clientX-r.left-r.width/2)/35;
+ dy=(t.clientY-r.top-r.height/2)/35;
+ let l=Math.hypot(dx,dy);
+ if(l>1){dx/=l;dy/=l;}
+};
+document.onkeydown=e=>keys[e.key]=true;
+document.onkeyup=e=>keys[e.key]=false;
+
+draw();
+update();
+</script>
+</body>
+</html>
